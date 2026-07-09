@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bright & Modern LED Signboard</title>
+    <style>
+        :root {
+            /* Light Mode Colors */
+            --bg-main: #f8f9fa;
+            --bg-card: #ffffff;
+            --text-main: #212529;
+            --text-sub: #6c757d;
+            --border: #e9ecef;
+            --primary: #00f0b5; /* 네온 민트 */
+            --secondary: #ff8fa3; /* 인디핑크 */
+            --shadow: rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            /* Dark Mode Colors */
+            --bg-main: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #f8f9fa;
+            --text-sub: #a8a8a8;
+            --border: #2d2d2d;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        /* 메인 레이아웃 구성을 위한 컨테이너 */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            max-width: 480px; /* 모바일 앱 뷰 고정 */
+            margin: 0 auto;
+            background-color: var(--bg-card);
+            box-shadow: 0 0 20px var(--shadow);
+            position: relative;
+        }
+
+        /* 1. 상단 40% 미리보기 영역 */
+        .preview-area {
+            height: 40%;
+            background-color: #000000;
+            position: relative;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .preview-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+        }
+
+        .theme-toggle-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        /* LED 텍스트 출력부 바디 */
+        .led-display {
+            width: 100%;
+            white-space: nowrap;
+            display: inline-block;
+            font-size: 48px;
+            font-weight: bold;
+            padding-left: 100%; /* 우측에서 시작 하도록 */
+            color: #ffffff;
+        }
+
+        /* 2. 하단 60% 컨트롤러 영역 */
+        .controller-area {
+            height: 60%;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Input 텍스트 필드 스타일링 */
+        .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-size: 15px;
+            outline: none;
+        }
+        .input-group input:focus {
+            border-color: var(--secondary);
+        }
+
+        /* 칩(Chip) 컴포넌트 공통 스타일 */
+        .chip-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            background-color: var(--text-main);
+            color: var(--bg-card);
+            border-color: var(--text-main);
+        }
+
+        /* 컬러 팔레트 */
+        .color-picker-group {
+            display: flex;
+            gap: 10px;
+        }
+        .color-item {
+            flex: 1;
+        }
+        .color-palette {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .color-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        .color-dot.active {
+            border-color: var(--text-main);
+            transform: scale(1.1);
+        }
+
+        /* 슬라이더 스타일 */
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border);
+            outline: none;
+        }
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--secondary);
+            cursor: pointer;
+        }
+
+        /* 전화면 시작 버튼 */
+        .start-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #ffffff;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 143, 163, 0.3);
+            margin-top: auto; /* 하단 밀착 */
+        }
+
+        /* 3. 전체화면 모드 오버레이 레이어 */
+        .fullscreen-mode {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .fullscreen-mode .led-display {
+            font-size: 20vh; /* 화면 높이에 맞춘 다이내믹 폰트 스케일링 */
+        }
+
+        /* 4. 효과 정의용 애니메이션 및 클래스들 */
+        @keyframes marquee {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        /* 네온 폰트 서체 스타일 모음 */
+        .font-gothic { font-family: 'Pretendard', sans-serif; font-weight: 800; }
+        .font-myeongjo { font-family: 'ChosunGs', Georgia, serif; font-weight: 700; }
+        .font-cute { font-family: 'Comic Sans MS', cursive, sans-serif; }
+        .font-neon { font-family: 'Courier New', monospace; letter-spacing: 2px; }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div class="app-container">
+        <div class="preview-area" id="previewArea">
+            <span class="preview-badge">PREVIEW</span>
+            <button class="theme-toggle-btn" id="themeToggle">Dark Mode</button>
+            <div class="led-display" id="previewDisplay">Hello LED!</div>
+        </div>
+
+        <div class="controller-area">
+            <div class="input-group">
+                <div class="section-title">전광판 문구 입력</div>
+                <input type="text" id="textInput" value="Hello LED!" placeholder="응원 메시지를 입력하세요" maxlength="30">
+            </div>
+
+            <div>
+                <div class="section-title">폰트 스타일</div>
+                <div class="chip-group" id="fontGroup">
+                    <div class="chip active" data-font="font-gothic">고딕 체</div>
+                    <div class="chip" data-font="font-myeongjo">명조 체</div>
+                    <div class="chip" data-font="font-cute">아기자기 체</div>
+                    <div class="chip" data-font="font-neon">네온 서체</div>
+                </div>
+            </div>
+
+            <div class="color-picker-group">
+                <div class="color-item">
+                    <div class="section-title">글자 색상</div>
+                    <div class="color-palette" id="textColorGroup">
+                        <div class="color-dot active" data-color="#ffffff" style="background: #ffffff;"></div>
+                        <div class="color-dot" data-color="#00f0b5" style="background: #00f0b5;"></div>
+                        <div class="color-dot" data-color="#ff8fa3" style="background: #ff8fa3;"></div>
+                        <div class="color-dot" data-color="#ffeb3b" style="background: #ffeb3b;"></div>
+                    </div>
+                </div>
+                <div class="color-item">
+                    <div class="section-title">배경 색상</div>
+                    <div class="color-palette" id="bgColorGroup">
+                        <div class="color-dot active" data-color="#000000" style="background: #000000;"></div>
+                        <div class="color-dot" data-color="#1a1a2e" style="background: #1a1a2e;"></div>
+                        <div class="color-dot" data-color="#0d233a" style="background: #0d233a;"></div>
+                        <div class="color-dot" data-color="#220626" style="background: #220626;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-title">글자 효과 필터</div>
+                <div class="chip-group" id="effectGroup" style="margin-bottom: 12px;">
+                    <div class="chip active" data-effect="flow-left">왼쪽 흐르기</div>
+                    <div class="chip" data-effect="flow-right">오른쪽 흐르기</div>
+                    <div class="chip" data-effect="blink">깜빡임 (Blink)</div>
+                    <div class="chip" data-effect="neon">네온글로우 (Neon)</div>
+                </div>
+                <div class="section-title" style="font-size: 11px;">텍스트 이동 속도 조절</div>
+                <div class="slider-container">
+                    <input type="range" class="slider" id="speedSlider" min="2" max="15" value="6" step="1">
+                </div>
+            </div>
+
+            <button class="start-btn" id="startFullscreen">전화면 시작하기</button>
+        </div>
+    </div>
+
+    <div class="fullscreen-mode" id="fullscreenContainer">
+        <div class="led-display" id="fullscreenDisplay"></div>
+    </div>
+
+    <script>
+        // 전광판 앱의 중앙 반응형 상태 관리 데이터 객체 (State)
+        const state = {
+            text: "Hello LED!",
+            fontClass: "font-gothic",
+            textColor: "#ffffff",
+            bgColor: "#000000",
+            effects: new Set(["flow-left"]), // 기본값 왼쪽 이동 효과 탑재
+            speed: 6 // 초단위 컴포넌트 재생 시간 (낮을 수록 빠름)
+        };
+
+        // DOM Elements 구조 캐싱
+        const elements = {
+            textInput: document.getElementById('textInput'),
+            previewDisplay: document.getElementById('previewDisplay'),
+            fullscreenDisplay: document.getElementById('fullscreenDisplay'),
+            previewArea: document.getElementById('previewArea'),
+            fullscreenContainer: document.getElementById('fullscreenContainer'),
+            speedSlider: document.getElementById('speedSlider'),
+            themeToggle: document.getElementById('themeToggle'),
+            body: document.body
+        };
+
+        // 렌더링 파이프라인 엔진: 상태가 바뀌면 뷰단 객체들을 일괄 업데이트
+        function updateDisplay() {
+            [elements.previewDisplay, elements.fullscreenDisplay].forEach(display => {
+                display.innerText = state.text;
+                display.style.color = state.textColor;
+                
+                // 폰트 클래스 전면 초기화 후 리맵핑
+                display.className = "led-display " + state.fontClass;
+
+                // 스타일 초기화 처리
+                display.style.animation = "none";
+                display.style.textShadow = "none";
+
+                // 효과 조건별 합성 결합 처리
+                let animations = [];
+                
+                if (state.effects.has('flow-left')) {
+                    animations.push(`marquee ${state.speed}s linear infinite`);
+                    display.style.paddingLeft = "100vw";
+                } else if (state.effects.has('flow-right')) {
+                    animations.push(`marquee ${state.speed}s linear infinite reverse`);
+                    display.style.paddingLeft = "0";
+                    display.style.paddingRight = "100vw";
+                } else {
+                    display.style.paddingLeft = "0";
+                    display.style.paddingRight = "0";
+                    display.style.width = "100%";
+                    display.style.textAlign = "center";
+                }
+
+                if (state.effects.has('blink')) {
+                    animations.push(`blink 0.8s step-end infinite`);
+                }
+
+                if (state.effects.has('neon')) {
+                    display.style.textShadow = `0 0 10px ${state.textColor}, 0 0 20px ${state.textColor}, 0 0 40px ${state.textColor}`;
+                }
+
+                if (animations.length > 0) {
+                    display.style.animation = animations.join(', ');
+                }
+            });
+
+            // 배경 컬러 동기화
+            elements.previewArea.style.backgroundColor = state.bgColor;
+            elements.fullscreenContainer.style.backgroundColor = state.bgColor;
+        }
+
+        // 이벤트 리스너: 문구 인풋 이벤트 연동
+        elements.textInput.addEventListener('input', (e) => {
+            state.text = e.target.value || " ";
+            updateDisplay();
+        });
+
+        // 이벤트 리스너: 폰트 토글 칩 구조 선택기
+        document.getElementById('fontGroup').addEventListener('click', (e) => {
+            if (!e.target.classList.contains('chip')) return;
+            document.querySelectorAll('#fontGroup .chip').forEach(c => c.classList.remove('active'));
+            e.target.classList.add('active');
+            state.fontClass = e.target.dataset.font;
+            updateDisplay();
+        });
+
+        // 이벤트 리스너: 색상 피커 컨트롤러 (글자색)
+        document.getElementById('textColorGroup').addEventListener('click', (e) => {
+            if (!e.target.classList.contains('color-dot')) return;
+            document.querySelectorAll('#textColorGroup .color-dot').forEach(c => c.classList.remove('active'));
+            e.target.classList.add('active');
+            state.textColor = e.target.dataset.color;
+            updateDisplay();
+        });
+
+        // 이벤트 리스너: 색상 피커 컨트롤러 (배경색)
+        document.getElementById('bgColorGroup').addEventListener('click', (e) => {
+            if (!e.target.classList.contains('color-dot')) return;
+            document.querySelectorAll('#bgColorGroup .color-dot').forEach(c => c.classList.remove('active'));
+            e.target.classList.add('active');
+            state.bgColor = e.target.dataset.color;
+            updateDisplay();
+        });
+
+        // 이벤트 리스너: 효과 토글 칩 멀티 프로세서
+        document.getElementById('effectGroup').addEventListener('click', (e) => {
+            if (!e.target.classList.contains('chip')) return;
+            const fx = e.target.dataset.effect;
+
+            if (fx === 'flow-left' || fx === 'flow-right') {
+                state.effects.delete('flow-left');
+                state.effects.delete('flow-right');
+                document.querySelector('[data-effect="flow-left"]').classList.remove('active');
+                document.querySelector('[data-effect="flow-right"]').classList.remove('active');
+                
+                state.effects.add(fx);
+                e.target.classList.add('active');
+            } else {
+                if (state.effects.has(fx)) {
+                    state.effects.delete(fx);
+                    e.target.classList.remove('active');
+                } else {
+                    state.effects.add(fx);
+                    e.target.classList.add('active');
+                }
+            }
+            updateDisplay();
+        });
+
+        // 이벤트 리스너: 속도 슬라이더 연산 (역산 처리하여 직관적 속도감 제공)
+        elements.speedSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            state.speed = (17 - val); // 슬라이더 값이 높을 수록 재생시간 단축 = 속도 증가
+            updateDisplay();
+        });
+
+        // 다크모드/라이트모드 환경 대전환 컨트롤러 인터랙션
+        elements.themeToggle.addEventListener('click', () => {
+            const currentTheme = elements.body.getAttribute('data-theme');
+            if (currentTheme === 'light') {
+                elements.body.setAttribute('data-theme', 'dark');
+                elements.themeToggle.innerText = "Light Mode";
+            } else {
+                elements.body.setAttribute('data-theme', 'light');
+                elements.themeToggle.innerText = "Dark Mode";
+            }
+        });
+
+        // 몰입 전체화면 실행 메커니즘 구축
+        document.getElementById('startFullscreen').addEventListener('click', () => {
+            elements.fullscreenContainer.style.display = 'flex';
+            
+            // 모바일 디바이스 크롬/사파리 브라우저의 전체 화면 API 강제 트리거 시도
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+            
+            // 디바이스 가로 회전 강제 가이드 트리거 (보안 가이드라인 상 미지원 브라우저 대응)
+            if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(() => {
+                    // 사용자 수동 회전을 고려해 가로모드 전용 알림 무시 처리 가능
+                });
+            }
+            updateDisplay();
+        });
+
+        // 전체화면 해제 메커니즘 (화면 아무곳이나 가볍게 누르면 설정창 복귀)
+        elements.fullscreenContainer.addEventListener('click', () => {
+            if (document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+            if (screen.orientation && screen.orientation.unlock) {
+                screen.orientation.unlock();
+            }
+            elements.fullscreenContainer.style.display = 'none';
+        });
+
+        // 최초 기동 실행 초기화 상차림
+        updateDisplay();
+    </script>
+</body>
+</html>
